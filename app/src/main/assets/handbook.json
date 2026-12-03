@@ -1,0 +1,1700 @@
+{
+ "version": 1,
+ "languages": [
+  {
+   "id": "kotlin",
+   "name": "Kotlin",
+   "badge": "KT",
+   "color": "#A97BFF",
+   "tagline": "Android 一等公民，空安全 + 协程",
+   "group": "语言",
+   "intro": "JetBrains 打造的 JVM 语言，用更少的代码表达更严谨的意图。Android 官方首选，也是本 App 的实现语言。",
+   "topics": [
+    {
+     "id": "kotlin-nullsafe",
+     "title": "空安全与 Elvis",
+     "level": "基础",
+     "minutes": 8,
+     "summary": "Kotlin 把可空性写进类型系统，编译期就能拦住大部分空指针。",
+     "points": [
+      "String? 与 String 是不同类型，调用前必须显式处理空值。",
+      "?. 安全调用、?: Elvis、!! 强制解包，生产代码优先用前两者。",
+      "let 配合 ?. 可以把非空值带入作用域，避免重复判空。"
+     ],
+     "code": {
+      "lang": "kotlin",
+      "content": "data class User(val name: String?, val age: Int?)\n\nfun greet(user: User): String {\n    val name = user.name?.trim()?.takeIf { it.isNotEmpty() } ?: \"匿名\"\n    return \"Hello, $name (${user.age ?: 0})\"\n}"
+     },
+     "quiz": [
+      {
+       "q": "下列哪种写法在 user.name 为 null 时会抛异常？",
+       "options": [
+        "user.name?.length",
+        "user.name!!.length",
+        "user.name?.length ?: 0",
+        "user.name.orEmpty().length"
+       ],
+       "answer": 1,
+       "explain": "!! 断言非空，一旦为 null 会立即抛出 KotlinNullPointerException，应尽量避免使用。"
+      }
+     ]
+    },
+    {
+     "id": "kotlin-coroutines",
+     "title": "协程与结构化并发",
+     "level": "进阶",
+     "minutes": 10,
+     "summary": "suspend 函数把异步写成顺序代码，viewModelScope 保证协程随生命周期取消。",
+     "points": [
+      "suspend 只是标记，真正在哪个线程执行由 Dispatcher 决定。",
+      "launch 用于发后不管，async/await 用于需要返回值的并发任务。",
+      "结构化并发：父作用域取消时，所有子协程一起取消，不会泄漏。"
+     ],
+     "code": {
+      "lang": "kotlin",
+      "content": "viewModelScope.launch {\n    val user = async { repo.loadUser() }\n    val posts = async { repo.loadPosts() }\n    _state.value = UiState(user.await(), posts.await())\n}"
+     },
+     "quiz": [
+      {
+       "q": "在 viewModelScope 中启动的协程会在什么时候被取消？",
+       "options": [
+        "进程退出时",
+        "ViewModel 被清除时",
+        "Activity 旋转时",
+        "永远不会"
+       ],
+       "answer": 1,
+       "explain": "viewModelScope 绑定 ViewModel 生命周期，onCleared 时会取消全部子协程。"
+      }
+     ]
+    },
+    {
+     "id": "kotlin-functional",
+     "title": "扩展函数与高阶函数",
+     "level": "进阶",
+     "minutes": 9,
+     "summary": "扩展函数让既有类型获得新能力，高阶函数把行为当作参数传递。",
+     "points": [
+      "扩展函数是静态解析的语法糖，不会真正修改原类。",
+      "inline + reified 可以在运行时拿到泛型实参。",
+      "let/run/apply/also 的差异在于接收者与返回值。"
+     ],
+     "code": {
+      "lang": "kotlin",
+      "content": "inline fun <reified T> List<*>.firstOfType(): T? =\n    firstOrNull { it is T } as? T\n\nval name = listOf(1, \"kotlin\", 2.0).firstOfType<String>()\nprintln(name?.uppercase()) // KOTLIN"
+     },
+     "quiz": [
+      {
+       "q": "apply 与 also 的主要区别是？",
+       "options": [
+        "apply 返回接收者，also 返回 lambda 结果",
+        "两者都返回接收者，区别是 it 与 this",
+        "两者完全等价",
+        "also 只能用于可空类型"
+       ],
+       "answer": 1,
+       "explain": "apply/also 都返回接收者，lambda 内分别用 this 与 it；let/run 才返回 lambda 结果。"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "java",
+   "name": "Java",
+   "badge": "JV",
+   "color": "#F89820",
+   "tagline": "JVM 基石，生态与稳定性之王",
+   "group": "语言",
+   "intro": "企业级后端与 Android 的共同底座。理解 JVM 内存模型和集合实现，是写好后端与排查线上问题的前提。",
+   "topics": [
+    {
+     "id": "java-gc",
+     "title": "JVM 内存与 GC",
+     "level": "进阶",
+     "minutes": 10,
+     "summary": "堆分新生代与老年代，GC 的目标是找到存活对象，而不是清理垃圾。",
+     "points": [
+      "可达性分析从 GC Roots 出发，不可达对象才可回收。",
+      "G1 把堆切成 Region，按回收收益优先处理。",
+      "频繁 Full GC 往往意味着内存泄漏或堆设置过小。"
+     ],
+     "code": {
+      "lang": "java",
+      "content": "List<byte[]> cache = new ArrayList<>();\nfor (int i = 0; i < 100; i++) {\n    cache.add(new byte[1024 * 1024]); // 1MB\n}\nSystem.out.println(Runtime.getRuntime().totalMemory());"
+     },
+     "quiz": [
+      {
+       "q": "下面哪种对象最容易被判定为可回收？",
+       "options": [
+        "被静态字段引用的对象",
+        "局部变量超出作用域且无其他引用",
+        "正在被线程栈引用的对象",
+        "被 JNI 全局引用持有的对象"
+       ],
+       "answer": 1,
+       "explain": "静态字段与活跃线程栈都是 GC Roots，只有彻底不可达的对象才会被回收。"
+      }
+     ]
+    },
+    {
+     "id": "java-collections",
+     "title": "集合框架选型",
+     "level": "基础",
+     "minutes": 8,
+     "summary": "ArrayList、HashMap、LinkedHashMap、TreeMap 的选择取决于读写比例与顺序需求。",
+     "points": [
+      "ArrayList 随机访问 O(1)，中间插入需要搬移元素。",
+      "HashMap 平均 O(1) 但无序，哈希冲突严重时退化为链表。",
+      "需要插入顺序用 LinkedHashMap，需要排序用 TreeMap。"
+     ],
+     "code": {
+      "lang": "java",
+      "content": "Map<String, Integer> counts = new HashMap<>();\nfor (String word : words) {\n    counts.merge(word, 1, Integer::sum);\n}\ncounts.forEach((k, v) -> System.out.println(k + \"=\" + v));"
+     },
+     "quiz": [
+      {
+       "q": "需要按插入顺序遍历且频繁按 key 查找，应选？",
+       "options": [
+        "HashMap",
+        "LinkedHashMap",
+        "TreeSet",
+        "ArrayList"
+       ],
+       "answer": 1,
+       "explain": "LinkedHashMap 在哈希表基础上维护双向链表，兼顾 O(1) 查找与插入顺序。"
+      }
+     ]
+    },
+    {
+     "id": "java-concurrency",
+     "title": "并发三件套",
+     "level": "进阶",
+     "minutes": 11,
+     "summary": "volatile 保证可见性，synchronized 保证原子性与可见性，线程池控制并发成本。",
+     "points": [
+      "volatile 不保证复合操作原子性，i++ 依然有竞态。",
+      "synchronized 可重入，锁对象建议用 private final。",
+      "线程池避免无限制创建线程，注意队列容量与拒绝策略。"
+     ],
+     "code": {
+      "lang": "java",
+      "content": "ExecutorService pool = Executors.newFixedThreadPool(4);\nFuture<Integer> future = pool.submit(() -> 6 * 7);\nSystem.out.println(future.get());\npool.shutdown();"
+     },
+     "quiz": [
+      {
+       "q": "volatile 能保证下列哪一项？",
+       "options": [
+        "复合操作的原子性",
+        "变量的可见性与有序性",
+        "线程互斥",
+        "事务隔离"
+       ],
+       "answer": 1,
+       "explain": "volatile 通过内存屏障保证可见性与禁止重排，但不保证 i++ 这类读改写操作的原子性。"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "python",
+   "name": "Python",
+   "badge": "PY",
+   "color": "#3776AB",
+   "tagline": "脚本、数据与 AI 的通用胶水",
+   "group": "语言",
+   "intro": "语法简洁、生态庞大。从运维脚本到机器学习，Python 几乎是所有领域的第二语言。",
+   "topics": [
+    {
+     "id": "py-comprehension",
+     "title": "推导式与生成器",
+     "level": "基础",
+     "minutes": 7,
+     "summary": "推导式写声明式集合，生成器用惰性求值节省内存。",
+     "points": [
+      "列表推导 [x for x in xs if cond] 一次生成全部元素。",
+      "生成器表达式 (x for x in xs) 只在迭代时计算。",
+      "yield 让函数变成生成器，适合处理超大文件或流。"
+     ],
+     "code": {
+      "lang": "python",
+      "content": "squares = [x * x for x in range(10) if x % 2 == 0]\ngen = (x * x for x in range(10))\nprint(squares, next(gen))\n\ntotal = sum(x * x for x in range(1_000_000))"
+     },
+     "quiz": [
+      {
+       "q": "生成器表达式相比列表推导最大的优势是？",
+       "options": [
+        "语法更短",
+        "惰性求值、内存占用低",
+        "自动并行",
+        "结果可重复遍历"
+       ],
+       "answer": 1,
+       "explain": "生成器不会一次性构造列表，内存占用是常量级，但只能遍历一次。"
+      }
+     ]
+    },
+    {
+     "id": "py-decorator",
+     "title": "装饰器",
+     "level": "进阶",
+     "minutes": 9,
+     "summary": "装饰器是接收函数并返回新函数的高阶函数，@ 只是语法糖。",
+     "points": [
+      "functools.wraps 保留原函数的名字与文档。",
+      "带参数的装饰器需要在外面再包一层闭包。",
+      "装饰器常用于计时、缓存、权限校验与注册表。"
+     ],
+     "code": {
+      "lang": "python",
+      "content": "import functools, time\n\ndef timed(fn):\n    @functools.wraps(fn)\n    def wrapper(*args, **kwargs):\n        start = time.perf_counter()\n        result = fn(*args, **kwargs)\n        print(f\"{fn.__name__} {time.perf_counter() - start:.3f}s\")\n        return result\n    return wrapper\n\n@timed\ndef work():\n    time.sleep(0.1)"
+     },
+     "quiz": [
+      {
+       "q": "@timed 等价于下面哪一行？",
+       "options": [
+        "work = timed(work)",
+        "timed = work(timed)",
+        "work()",
+        "timed(work())"
+       ],
+       "answer": 0,
+       "explain": "装饰器语法糖本质是把被装饰函数作为参数传给装饰器，并用返回值重新绑定名字。"
+      }
+     ]
+    },
+    {
+     "id": "py-context",
+     "title": "上下文管理器与异常",
+     "level": "进阶",
+     "minutes": 8,
+     "summary": "with 保证资源释放，__enter__/__exit__ 或 contextlib 都能实现。",
+     "points": [
+      "with 退出时一定会调用 __exit__，即使发生异常。",
+      "__exit__ 返回 True 会吞掉异常，通常不应该这么做。",
+      "contextmanager 装饰器用 yield 写上下文最省事。"
+     ],
+     "code": {
+      "lang": "python",
+      "content": "from contextlib import contextmanager\n\n@contextmanager\ndef opened(path):\n    f = open(path, \"w\", encoding=\"utf-8\")\n    try:\n        yield f\n    finally:\n        f.close()\n\nwith opened(\"log.txt\") as f:\n    f.write(\"hello\")"
+     },
+     "quiz": [
+      {
+       "q": "with 语句块内抛出异常时，__exit__ 的返回值如何影响传播？",
+       "options": [
+        "返回值无关",
+        "返回 True 会吞掉异常",
+        "返回 False 会吞掉异常",
+        "异常总被吞掉"
+       ],
+       "answer": 1,
+       "explain": "__exit__ 返回真值时异常被抑制，否则继续向外传播。"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "javascript",
+   "name": "JavaScript",
+   "badge": "JS",
+   "color": "#F7DF1E",
+   "tagline": "浏览器与 Node 的通用运行时语言",
+   "group": "语言",
+   "intro": "单线程 + 事件循环，是理解一切前端异步行为的基础。掌握闭包与 Promise，前端面试与线上排错都能少踩坑。",
+   "topics": [
+    {
+     "id": "js-eventloop",
+     "title": "事件循环与微任务",
+     "level": "进阶",
+     "minutes": 9,
+     "summary": "同步代码 → 微任务 → 宏任务，Promise 回调总在 setTimeout 之前执行。",
+     "points": [
+      "调用栈清空后，先清空所有微任务队列。",
+      "每个宏任务结束后都会清空一次微任务。",
+      "await 后面的代码相当于放进微任务。"
+     ],
+     "code": {
+      "lang": "javascript",
+      "content": "console.log('A');\nsetTimeout(() => console.log('B'), 0);\nPromise.resolve().then(() => console.log('C'));\nconsole.log('D');\n// 输出: A D C B"
+     },
+     "quiz": [
+      {
+       "q": "上面代码的输出顺序是？",
+       "options": [
+        "A B C D",
+        "A D C B",
+        "A D B C",
+        "A C D B"
+       ],
+       "answer": 1,
+       "explain": "同步输出 A、D；随后清空微任务输出 C；最后执行宏任务 setTimeout 输出 B。"
+      }
+     ]
+    },
+    {
+     "id": "js-closure",
+     "title": "闭包与 this",
+     "level": "基础",
+     "minutes": 8,
+     "summary": "闭包捕获词法作用域；this 由调用方式决定，箭头函数继承外层。",
+     "points": [
+      "闭包保存的是变量的引用，不是快照。",
+      "普通函数的 this 在调用时确定，取决于调用者。",
+      "箭头函数没有自己的 this 与 arguments。"
+     ],
+     "code": {
+      "lang": "javascript",
+      "content": "function counter() {\n  let count = 0;\n  return () => ++count;\n}\nconst next = counter();\nconsole.log(next(), next()); // 1 2\n\nconst obj = { value: 42, get() { return this.value; } };\nconsole.log(obj.get()); // 42"
+     },
+     "quiz": [
+      {
+       "q": "箭头函数的 this 取决于？",
+       "options": [
+        "调用时的对象",
+        "定义时所在的外层作用域",
+        "window 对象",
+        "new 出来的实例"
+       ],
+       "answer": 1,
+       "explain": "箭头函数没有自己的 this，会沿作用域链捕获定义位置外层的 this。"
+      }
+     ]
+    },
+    {
+     "id": "js-async",
+     "title": "Promise 与 async/await",
+     "level": "进阶",
+     "minutes": 9,
+     "summary": "async 函数返回 Promise，await 只是 then 的语法糖，别忘了 try/catch。",
+     "points": [
+      "Promise.all 并发执行，任一失败即整体失败。",
+      "Promise.allSettled 收集全部结果，适合批量任务。",
+      "循环里逐个 await 会串行执行，能用 all 就别串行。"
+     ],
+     "code": {
+      "lang": "javascript",
+      "content": "async function load() {\n  try {\n    const [user, posts] = await Promise.all([\n      fetch('/api/user').then(r => r.json()),\n      fetch('/api/posts').then(r => r.json()),\n    ]);\n    return { user, posts };\n  } catch (err) {\n    console.error('加载失败', err);\n  }\n}"
+     },
+     "quiz": [
+      {
+       "q": "希望所有请求都完成后无论成功失败都拿到结果，应该用？",
+       "options": [
+        "Promise.race",
+        "Promise.all",
+        "Promise.allSettled",
+        "Promise.any"
+       ],
+       "answer": 2,
+       "explain": "allSettled 会等待全部完成并返回 status/value/reason，不会因单个失败而中断。"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "typescript",
+   "name": "TypeScript",
+   "badge": "TS",
+   "color": "#3178C6",
+   "tagline": "给 JavaScript 装上类型安全带",
+   "group": "语言",
+   "intro": "JavaScript 的超集，类型在编译期擦除，运行时没有额外开销。大型前端项目的默认选择。",
+   "topics": [
+    {
+     "id": "ts-narrowing",
+     "title": "类型收窄",
+     "level": "基础",
+     "minutes": 8,
+     "summary": "联合类型配合 typeof、in、instanceof 与判别字段，让编译器逐步确认类型。",
+     "points": [
+      "判别联合类型（discriminated union）是最可靠的收窄方式。",
+      "自定义类型守卫用 value is T 标注返回值。",
+      "never 可用于穷尽检查，漏掉分支会编译报错。"
+     ],
+     "code": {
+      "lang": "typescript",
+      "content": "type Result =\n  | { ok: true; data: string }\n  | { ok: false; error: string };\n\nfunction unwrap(r: Result): string {\n  if (r.ok) return r.data;\n  return r.error;\n}"
+     },
+     "quiz": [
+      {
+       "q": "判别联合类型最推荐的收窄依据是？",
+       "options": [
+        "字段数量",
+        "共同的字面量判别字段",
+        "属性顺序",
+        "JSON 大小"
+       ],
+       "answer": 1,
+       "explain": "共享一个字面量类型字段（如 ok: true / false）后，TypeScript 能据此精确收窄。"
+      }
+     ]
+    },
+    {
+     "id": "ts-generics",
+     "title": "泛型约束",
+     "level": "进阶",
+     "minutes": 9,
+     "summary": "泛型把类型当参数，extends 约束可用成员，keyof 提取键集合。",
+     "points": [
+      "T extends object 限制为对象类型。",
+      "K extends keyof T 保证传入的键合法。",
+      "默认类型参数能减少调用方的书写负担。"
+     ],
+     "code": {
+      "lang": "typescript",
+      "content": "function pluck<T, K extends keyof T>(items: T[], key: K): T[K][] {\n  return items.map(item => item[key]);\n}\n\nconst names = pluck([{ id: 1, name: 'Ada' }], 'name'); // string[]"
+     },
+     "quiz": [
+      {
+       "q": "K extends keyof T 的作用是？",
+       "options": [
+        "让 K 成为任意类型",
+        "限制 K 必须是 T 的键",
+        "把 T 转成字符串",
+        "禁止传入数组"
+       ],
+       "answer": 1,
+       "explain": "keyof T 是 T 所有键的联合类型，extends 保证 K 只能取其中之一。"
+      }
+     ]
+    },
+    {
+     "id": "ts-utility",
+     "title": "工具类型",
+     "level": "进阶",
+     "minutes": 7,
+     "summary": "Partial、Pick、Omit、Record、ReturnType 用类型运算替代重复声明。",
+     "points": [
+      "Pick 选字段，Omit 排除字段。",
+      "Partial 全部可选，Required 全部必填。",
+      "ReturnType 提取函数返回值类型，配合 typeof 使用。"
+     ],
+     "code": {
+      "lang": "typescript",
+      "content": "interface User { id: number; name: string; email: string }\n\ntype UserPreview = Pick<User, 'id' | 'name'>;\ntype UserPatch = Partial<Omit<User, 'id'>>;\ntype ById = Record<number, User>;\n\nconst patch: UserPatch = { name: 'Ada' };"
+     },
+     "quiz": [
+      {
+       "q": "想要一个去掉 id 且所有字段可选的新类型？",
+       "options": [
+        "Pick<User,'id'>",
+        "Partial<Omit<User,'id'>>",
+        "Required<User>",
+        "Readonly<User>"
+       ],
+       "answer": 1,
+       "explain": "先用 Omit 排除 id，再用 Partial 把剩余字段全部变成可选。"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "go",
+   "name": "Go",
+   "badge": "GO",
+   "color": "#00ADD8",
+   "tagline": "云原生后端，简单即可靠",
+   "group": "语言",
+   "intro": "语法极简、编译极快、部署单文件。goroutine 与 channel 把并发写进了语言本身。",
+   "topics": [
+    {
+     "id": "go-goroutine",
+     "title": "goroutine 与 channel",
+     "level": "基础",
+     "minutes": 10,
+     "summary": "go 关键字启动轻量协程，channel 是协程间通信的首选方式。",
+     "points": [
+      "无缓冲 channel 是同步交接，发送方会阻塞到有人接收。",
+      "select 可以同时等待多个 channel，配合 default 实现非阻塞。",
+      "context 用于传递取消信号与超时。"
+     ],
+     "code": {
+      "lang": "go",
+      "content": "func worker(id int, jobs <-chan int, results chan<- int) {\n    for job := range jobs {\n        results <- job * 2\n    }\n}\n\njobs := make(chan int, 3)\nresults := make(chan int, 3)\nfor w := 1; w <= 2; w++ {\n    go worker(w, jobs, results)\n}\njobs <- 21\nclose(jobs)\nfmt.Println(<-results) // 42"
+     },
+     "quiz": [
+      {
+       "q": "向无缓冲 channel 发送数据会怎样？",
+       "options": [
+        "立即返回",
+        "阻塞直到有接收方",
+        "panic",
+        "丢弃数据"
+       ],
+       "answer": 1,
+       "explain": "无缓冲 channel 没有容量，发送与接收必须同时就绪才能完成交接。"
+      }
+     ]
+    },
+    {
+     "id": "go-interface",
+     "title": "接口与隐式实现",
+     "level": "进阶",
+     "minutes": 8,
+     "summary": "Go 的接口是方法集合，类型只要实现方法就自动满足，无需显式声明。",
+     "points": [
+      "小接口更容易组合，io.Reader/Writer 是典范。",
+      "空接口 any 会丢失类型信息，尽量少用。",
+      "接口断言用 v, ok := x.(T) 避免 panic。"
+     ],
+     "code": {
+      "lang": "go",
+      "content": "type Shape interface { Area() float64 }\n\ntype Rect struct{ W, H float64 }\n\nfunc (r Rect) Area() float64 { return r.W * r.H }\n\nfunc total(shapes []Shape) float64 {\n    sum := 0.0\n    for _, s := range shapes {\n        sum += s.Area()\n    }\n    return sum\n}"
+     },
+     "quiz": [
+      {
+       "q": "Rect 需要显式声明实现 Shape 吗？",
+       "options": [
+        "需要 implements",
+        "需要继承",
+        "不需要，方法签名匹配即可",
+        "需要注册"
+       ],
+       "answer": 2,
+       "explain": "Go 的接口是隐式实现，只要方法集合匹配就自动满足。"
+      }
+     ]
+    },
+    {
+     "id": "go-error",
+     "title": "错误处理与 defer",
+     "level": "基础",
+     "minutes": 8,
+     "summary": "error 是普通返回值，defer 用于清理，panic 只留给不可恢复错误。",
+     "points": [
+      "errors.Is 判断错误链中是否包含目标错误。",
+      "%w 包装错误并保留原始原因。",
+      "defer 按后进先出执行，常用于关闭资源。"
+     ],
+     "code": {
+      "lang": "go",
+      "content": "func readConfig(path string) ([]byte, error) {\n    f, err := os.Open(path)\n    if err != nil {\n        return nil, fmt.Errorf(\"open config: %w\", err)\n    }\n    defer f.Close()\n    return io.ReadAll(f)\n}"
+     },
+     "quiz": [
+      {
+       "q": "defer 的执行顺序是？",
+       "options": [
+        "先进先出",
+        "后进先出",
+        "随机",
+        "按函数名排序"
+       ],
+       "answer": 1,
+       "explain": "defer 调用被压入栈，函数返回时按后进先出顺序执行。"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "rust",
+   "name": "Rust",
+   "badge": "RS",
+   "color": "#DEA584",
+   "tagline": "无 GC 的内存安全，编译器当搭档",
+   "group": "语言",
+   "intro": "用所有权与借用检查在编译期消灭数据竞争。学习曲线陡，但换来的是运行时零妥协。",
+   "topics": [
+    {
+     "id": "rust-ownership",
+     "title": "所有权与借用",
+     "level": "进阶",
+     "minutes": 12,
+     "summary": "每个值只有一个所有者，离开作用域即释放；借用分为不可变与可变。",
+     "points": [
+      "同一时刻要么多个 &T，要么一个 &mut T。",
+      "移动（move）之后原变量失效，不能继续使用。",
+      "生命周期标注描述多个引用之间的存活关系。"
+     ],
+     "code": {
+      "lang": "rust",
+      "content": "fn longest<'a>(a: &'a str, b: &'a str) -> &'a str {\n    if a.len() >= b.len() { a } else { b }\n}\n\nfn main() {\n    let s = String::from(\"atlas\");\n    let r = &s;\n    println!(\"{} {}\", s, r); // 借用期间仍可读\n}"
+     },
+     "quiz": [
+      {
+       "q": "同一作用域内允许存在多少个 &mut T？",
+       "options": [
+        "任意多个",
+        "最多一个",
+        "最多两个",
+        "不允许"
+       ],
+       "answer": 1,
+       "explain": "可变借用具有排他性，同一时刻只能有一个 &mut T，且不能与 &T 共存。"
+      }
+     ]
+    },
+    {
+     "id": "rust-option",
+     "title": "Option 与 Result",
+     "level": "基础",
+     "minutes": 8,
+     "summary": "用类型表达「可能没有」和「可能失败」，? 运算符自动传播错误。",
+     "points": [
+      "Option<T> 替代 null，强制调用方处理 None。",
+      "Result<T, E> 携带成功值与错误值。",
+      "? 在返回 Result/Option 的函数中提前返回错误。"
+     ],
+     "code": {
+      "lang": "rust",
+      "content": "fn parse_port(s: &str) -> Result<u16, String> {\n    let port: u16 = s.parse().map_err(|_| \"端口不是数字\".to_string())?;\n    if port < 1024 {\n        return Err(\"需要 root 权限\".into());\n    }\n    Ok(port)\n}\n\nfn main() {\n    println!(\"{:?}\", parse_port(\"8080\"));\n}"
+     },
+     "quiz": [
+      {
+       "q": "? 运算符的作用是？",
+       "options": [
+        "忽略错误",
+        "出错时提前返回 Err",
+        "把错误转成 panic",
+        "重试一次"
+       ],
+       "answer": 1,
+       "explain": "? 在 Err 时直接 return，在 Ok 时取出值，避免层层 match。"
+      }
+     ]
+    },
+    {
+     "id": "rust-trait",
+     "title": "trait 与泛型",
+     "level": "进阶",
+     "minutes": 10,
+     "summary": "trait 定义共享行为，泛型 + trait bound 实现零成本抽象。",
+     "points": [
+      "impl Trait 用于参数与返回值，静态分发。",
+      "dyn Trait 是运行时动态分发，有虚表开销。",
+      "trait 可以提供默认方法，实现类型可覆写。"
+     ],
+     "code": {
+      "lang": "rust",
+      "content": "trait Summary {\n    fn summary(&self) -> String;\n}\n\nstruct Post { title: String }\n\nimpl Summary for Post {\n    fn summary(&self) -> String {\n        format!(\"Post: {}\", self.title)\n    }\n}\n\nfn notify(item: &impl Summary) {\n    println!(\"{}\", item.summary());\n}"
+     },
+     "quiz": [
+      {
+       "q": "dyn Trait 与 impl Trait 的关键区别是？",
+       "options": [
+        "没有区别",
+        "dyn 是运行时动态分发",
+        "impl 只能用于返回值",
+        "dyn 性能更高"
+       ],
+       "answer": 1,
+       "explain": "dyn Trait 通过虚表在运行时确定方法，impl Trait 在编译期单态化。"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "c",
+   "name": "C",
+   "badge": "C",
+   "color": "#A8B9CC",
+   "tagline": "贴近硬件，一切系统的地基",
+   "group": "语言",
+   "intro": "操作系统、数据库、嵌入式的心脏。指针与内存布局是理解上层语言的钥匙。",
+   "topics": [
+    {
+     "id": "c-pointer",
+     "title": "指针与内存布局",
+     "level": "基础",
+     "minutes": 10,
+     "summary": "指针保存地址，数组名退化为首元素指针，指针运算按元素大小步进。",
+     "points": [
+      "& 取地址，* 解引用，指针类型决定步长。",
+      "数组名在多数表达式中退化为指针，但 sizeof 例外。",
+      "越界访问是未定义行为，可能读到脏数据或崩溃。"
+     ],
+     "code": {
+      "lang": "c",
+      "content": "#include <stdio.h>\n\nint main(void) {\n    int arr[4] = {10, 20, 30, 40};\n    int *p = arr;\n    printf(\"%d %d\\n\", *p, *(p + 2)); // 10 30\n    printf(\"%zu\\n\", sizeof(arr) / sizeof(arr[0])); // 4\n    return 0;\n}"
+     },
+     "quiz": [
+      {
+       "q": "sizeof(arr) 在数组上返回什么？",
+       "options": [
+        "首元素大小",
+        "整个数组字节数",
+        "元素个数",
+        "指针大小"
+       ],
+       "answer": 1,
+       "explain": "sizeof 对数组返回整个数组占用的字节数，除以元素大小才得到元素个数。"
+      }
+     ]
+    },
+    {
+     "id": "c-string",
+     "title": "字符串与缓冲区",
+     "level": "基础",
+     "minutes": 8,
+     "summary": "C 字符串是以 \\0 结尾的字节序列，任何写入都要预留终止符空间。",
+     "points": [
+      "strlen 不包含结尾的 \\0。",
+      "strncpy 在源串过长时可能不补终止符。",
+      "snprintf 传入缓冲区大小，比 sprintf 安全。"
+     ],
+     "code": {
+      "lang": "c",
+      "content": "#include <stdio.h>\n#include <string.h>\n\nint main(void) {\n    char buf[16];\n    snprintf(buf, sizeof(buf), \"hi %s\", \"atlas\");\n    printf(\"%s (%zu)\\n\", buf, strlen(buf));\n    return 0;\n}"
+     },
+     "quiz": [
+      {
+       "q": "strlen(\"abc\") 的结果是？",
+       "options": [
+        "2",
+        "3",
+        "4",
+        "未定义"
+       ],
+       "answer": 1,
+       "explain": "strlen 统计到终止符之前的字符数，不包含 \\0，因此是 3。"
+      }
+     ]
+    },
+    {
+     "id": "c-struct",
+     "title": "结构体与位运算",
+     "level": "进阶",
+     "minutes": 8,
+     "summary": "结构体按字段顺序布局，可能有填充；位运算常用于标志位与掩码。",
+     "points": [
+      "offsetof 可以查看字段偏移，理解内存对齐。",
+      "位掩码用 & | ^ ~ 组合，注意无符号类型。",
+      "位域能省空间，但布局依赖编译器实现。"
+     ],
+     "code": {
+      "lang": "c",
+      "content": "#include <stdio.h>\n\ntypedef struct { unsigned flags; int id; } Task;\n\nint main(void) {\n    Task t = {0};\n    t.flags |= 1u << 2;              // 置位\n    int enabled = (t.flags >> 2) & 1u;\n    printf(\"%d %zu\\n\", enabled, sizeof(Task));\n    return 0;\n}"
+     },
+     "quiz": [
+      {
+       "q": "t.flags |= 1u << 2 的作用是？",
+       "options": [
+        "清除第 3 位",
+        "设置第 3 位",
+        "翻转所有位",
+        "右移两位"
+       ],
+       "answer": 1,
+       "explain": "1u << 2 生成只有第 3 位为 1 的掩码，按位或即可置位。"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cpp",
+   "name": "C++",
+   "badge": "C++",
+   "color": "#00599C",
+   "tagline": "零成本抽象，性能与表达力并存",
+   "group": "语言",
+   "intro": "游戏引擎、浏览器、高频交易的选择。RAII 与模板是它最强的两把武器。",
+   "topics": [
+    {
+     "id": "cpp-raii",
+     "title": "RAII 与智能指针",
+     "level": "基础",
+     "minutes": 9,
+     "summary": "资源获取即初始化：析构函数负责释放，unique_ptr/shared_ptr 自动管理生命周期。",
+     "points": [
+      "unique_ptr 独占所有权，可 move 不可 copy。",
+      "shared_ptr 引用计数，注意循环引用导致泄漏。",
+      "make_unique/make_shared 避免裸 new，异常安全。"
+     ],
+     "code": {
+      "lang": "cpp",
+      "content": "#include <memory>\n#include <iostream>\n\nstruct Buffer {\n    int size;\n    explicit Buffer(int s) : size(s) { std::cout << \"alloc\\n\"; }\n    ~Buffer() { std::cout << \"free\\n\"; }\n};\n\nint main() {\n    auto buf = std::make_unique<Buffer>(64);\n    std::cout << buf->size << \"\\n\";\n}"
+     },
+     "quiz": [
+      {
+       "q": "unique_ptr 支持哪种操作？",
+       "options": [
+        "拷贝构造",
+        "赋值拷贝",
+        "std::move 转移所有权",
+        "隐式转成裸指针数组"
+       ],
+       "answer": 2,
+       "explain": "unique_ptr 独占所有权，拷贝被删除，只能通过 std::move 转移。"
+      }
+     ]
+    },
+    {
+     "id": "cpp-move",
+     "title": "移动语义",
+     "level": "进阶",
+     "minutes": 10,
+     "summary": "右值引用 && 让资源转移代替深拷贝，std::move 只是类型转换。",
+     "points": [
+      "移动构造后源对象处于有效但未指定状态。",
+      "移动构造标记 noexcept 才能被 vector 扩容优先使用。",
+      "返回值优化（RVO）通常比移动更彻底。"
+     ],
+     "code": {
+      "lang": "cpp",
+      "content": "#include <string>\n#include <utility>\n#include <vector>\n\nint main() {\n    std::string a = \"codeatlas\";\n    std::string b = std::move(a); // a 之后不应再使用其值\n    std::vector<std::string> v;\n    v.push_back(std::move(b));\n}"
+     },
+     "quiz": [
+      {
+       "q": "std::move(a) 本身做了什么？",
+       "options": [
+        "真正搬移内存",
+        "把 a 转为右值引用",
+        "清空 a",
+        "深拷贝"
+       ],
+       "answer": 1,
+       "explain": "std::move 只是 static_cast 到右值引用，真正的资源转移由移动构造/赋值完成。"
+      }
+     ]
+    },
+    {
+     "id": "cpp-stl",
+     "title": "STL 容器与算法",
+     "level": "进阶",
+     "minutes": 9,
+     "summary": "vector 连续存储，map 有序，unordered_map 哈希；算法通过迭代器解耦容器。",
+     "points": [
+      "reserve 预分配容量，避免多次扩容搬移。",
+      "erase-remove 惯用法用于按条件删除元素。",
+      "结构化绑定让 map 遍历更清爽。"
+     ],
+     "code": {
+      "lang": "cpp",
+      "content": "#include <algorithm>\n#include <iostream>\n#include <vector>\n\nint main() {\n    std::vector<int> v{5, 3, 8, 1};\n    std::sort(v.begin(), v.end());\n    v.erase(std::remove_if(v.begin(), v.end(),\n                           [](int x) { return x < 4; }), v.end());\n    for (int x : v) std::cout << x << ' ';\n}"
+     },
+     "quiz": [
+      {
+       "q": "vector 的 reserve 作用是？",
+       "options": [
+        "改变元素个数",
+        "预分配容量避免多次扩容",
+        "清空容器",
+        "排序"
+       ],
+       "answer": 1,
+       "explain": "reserve 只改变 capacity，不改变 size，元素仍未被构造。"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "csharp",
+   "name": "C#",
+   "badge": "C#",
+   "color": "#68217A",
+   "tagline": ".NET 生态，语法优雅的后端主力",
+   "group": "语言",
+   "intro": "从 Unity 游戏到 ASP.NET 后端，C# 一直在进化：LINQ、async、record、模式匹配都极大提升了表达力。",
+   "topics": [
+    {
+     "id": "cs-linq",
+     "title": "LINQ",
+     "level": "基础",
+     "minutes": 8,
+     "summary": "LINQ 用查询表达式操作任意 IEnumerable，延迟执行是核心特性。",
+     "points": [
+      "查询在遍历时才真正执行，可被多次遍历。",
+      "ToList/ToArray 立即求值，注意别在循环里重复调用。",
+      "SelectMany 用于展平嵌套集合。"
+     ],
+     "code": {
+      "lang": "csharp",
+      "content": "var users = new[] {\n    new { Name = \"Ada\", Age = 36 },\n    new { Name = \"Linus\", Age = 55 },\n};\n\nvar names = users\n    .Where(u => u.Age > 40)\n    .OrderBy(u => u.Name)\n    .Select(u => u.Name)\n    .ToList();\n\nConsole.WriteLine(string.Join(\", \", names)); // Linus"
+     },
+     "quiz": [
+      {
+       "q": "LINQ 查询默认何时执行？",
+       "options": [
+        "定义时立即",
+        "遍历结果时延迟执行",
+        "编译时",
+        "GC 时"
+       ],
+       "answer": 1,
+       "explain": "LINQ 使用延迟执行，只有在 foreach、ToList 等终端操作时才真正遍历数据源。"
+      }
+     ]
+    },
+    {
+     "id": "cs-async",
+     "title": "async/await",
+     "level": "进阶",
+     "minutes": 9,
+     "summary": "async 方法返回 Task，await 不阻塞线程，ConfigureAwait(false) 用于类库。",
+     "points": [
+      "避免 async void，异常无法被捕获（事件处理器除外）。",
+      "Task.WhenAll 并发等待多个任务。",
+      "CancellationToken 是协作式取消，需要手动检查。"
+     ],
+     "code": {
+      "lang": "csharp",
+      "content": "static async Task<int> LengthAsync(HttpClient client, string url) {\n    var text = await client.GetStringAsync(url);\n    return text.Length;\n}\n\nvar client = new HttpClient();\nvar results = await Task.WhenAll(\n    LengthAsync(client, \"https://example.com\"),\n    LengthAsync(client, \"https://example.org\"));\nConsole.WriteLine(results.Sum());"
+     },
+     "quiz": [
+      {
+       "q": "以下哪种签名通常应避免？",
+       "options": [
+        "async Task",
+        "async Task<T>",
+        "async void",
+        "async ValueTask"
+       ],
+       "answer": 2,
+       "explain": "async void 无法被 await，异常会直接抛到同步上下文，难以捕获。"
+      }
+     ]
+    },
+    {
+     "id": "cs-record",
+     "title": "record 与模式匹配",
+     "level": "进阶",
+     "minutes": 8,
+     "summary": "record 自带值相等与 with 表达式，模式匹配让分支判断更紧凑。",
+     "points": [
+      "record class 是引用类型，record struct 是值类型。",
+      "with 生成修改后的副本，原对象不变。",
+      "switch 表达式支持类型模式、属性模式与 when 守卫。"
+     ],
+     "code": {
+      "lang": "csharp",
+      "content": "public record Point(int X, int Y);\n\nvar p = new Point(1, 2);\nvar moved = p with { X = 10 };\n\nstring Describe(object o) => o switch {\n    Point(0, 0) => \"原点\",\n    Point(var x, var y) when x == y => \"对角线\",\n    Point => \"普通点\",\n    _ => \"未知\"\n};"
+     },
+     "quiz": [
+      {
+       "q": "record 的 with 表达式会？",
+       "options": [
+        "修改原对象",
+        "创建带修改的副本",
+        "返回 null",
+        "深拷贝所有引用"
+       ],
+       "answer": 1,
+       "explain": "with 采用浅拷贝创建新实例并应用指定修改，原对象保持不变。"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "swift",
+   "name": "Swift",
+   "badge": "SW",
+   "color": "#FA7343",
+   "tagline": "Apple 平台现代语言，安全且快",
+   "group": "语言",
+   "intro": "iOS/macOS 的官方语言。值类型、协议扩展与 async/await 构成了现代 Swift 的骨架。",
+   "topics": [
+    {
+     "id": "swift-optional",
+     "title": "Optional 与可选绑定",
+     "level": "基础",
+     "minutes": 8,
+     "summary": "Optional 用枚举表达有值/无值，if let 与 guard let 安全解包。",
+     "points": [
+      "guard let 的 else 必须退出当前作用域。",
+      "?? 提供默认值，可选链会自动短路。",
+      "避免滥用 ! 强制解包。"
+     ],
+     "code": {
+      "lang": "swift",
+      "content": "struct User {\n    let name: String?\n    let age: Int?\n}\n\nfunc greet(_ user: User) -> String {\n    guard let name = user.name, !name.isEmpty else {\n        return \"Hello, stranger\"\n    }\n    return \"Hello, \\(name) (\\(user.age ?? 0))\"\n}"
+     },
+     "quiz": [
+      {
+       "q": "guard let 的 else 分支必须做什么？",
+       "options": [
+        "什么也不做",
+        "退出当前作用域",
+        "打印日志",
+        "返回值可选"
+       ],
+       "answer": 1,
+       "explain": "guard 的 else 必须使用 return、break、continue 或 throw 离开当前作用域。"
+      }
+     ]
+    },
+    {
+     "id": "swift-value",
+     "title": "值类型与协议",
+     "level": "进阶",
+     "minutes": 9,
+     "summary": "struct/enum 是值类型，赋值即拷贝；协议定义契约，扩展提供默认实现。",
+     "points": [
+      "值类型易推理、天然线程安全，优先于 class。",
+      "只有 class 支持继承，struct 用协议组合。",
+      "协议扩展实现面向协议编程，可提供默认实现。"
+     ],
+     "code": {
+      "lang": "swift",
+      "content": "protocol Describable {\n    var label: String { get }\n}\n\nextension Describable {\n    func describe() -> String { \"I am \\(label)\" }\n}\n\nstruct Repo: Describable { let label: String }\n\nprint(Repo(label: \"CodeAtlas\").describe())"
+     },
+     "quiz": [
+      {
+       "q": "Swift 中 struct 赋值时发生什么？",
+       "options": [
+        "共享同一实例",
+        "拷贝一份值",
+        "崩溃",
+        "引用计数 +1"
+       ],
+       "answer": 1,
+       "explain": "struct 是值类型，赋值产生副本；写时复制让底层存储按需复制，兼顾性能与语义。"
+      }
+     ]
+    },
+    {
+     "id": "swift-concurrency",
+     "title": "async/await 并发",
+     "level": "进阶",
+     "minutes": 10,
+     "summary": "async 函数挂起而不阻塞线程，Task 启动并发，actor 保护可变状态。",
+     "points": [
+      "await 是潜在挂起点，不阻塞当前线程。",
+      "TaskGroup 用于并发执行子任务并收集结果。",
+      "actor 通过隔离可变状态消除数据竞争。"
+     ],
+     "code": {
+      "lang": "swift",
+      "content": "actor Counter {\n    private var value = 0\n    func increment() { value += 1 }\n    func current() -> Int { value }\n}\n\nfunc load() async -> [String] {\n    await withTaskGroup(of: String.self) { group in\n        group.addTask { \"user\" }\n        group.addTask { \"posts\" }\n        var out: [String] = []\n        for await item in group { out.append(item) }\n        return out\n    }\n}"
+     },
+     "quiz": [
+      {
+       "q": "actor 主要解决什么问题？",
+       "options": [
+        "编译速度",
+        "共享可变状态的数据竞争",
+        "内存泄漏",
+        "UI 布局"
+       ],
+       "answer": 1,
+       "explain": "actor 把状态隔离在单一执行域内，外部访问必须 await，从而避免数据竞争。"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "dart",
+   "name": "Dart",
+   "badge": "DA",
+   "color": "#0175C2",
+   "tagline": "Flutter 的引擎，一套代码多端跑",
+   "group": "语言",
+   "intro": "为 UI 而生的语言：热重载、AOT 编译、声明式 Widget。跨平台开发的效率利器。",
+   "topics": [
+    {
+     "id": "dart-nullsafety",
+     "title": "空安全与 late",
+     "level": "基础",
+     "minutes": 7,
+     "summary": "Dart 2.12+ 默认空安全，String 与 String? 严格区分，late 延迟初始化。",
+     "points": [
+      "? 表示可空，! 断言非空，?? 提供默认值。",
+      "late 用于非空但需要延迟赋值的字段。",
+      "required 让命名参数必填。"
+     ],
+     "code": {
+      "lang": "dart",
+      "content": "class Profile {\n  final String name;\n  late final String handle;\n\n  Profile({required this.name});\n\n  String get display => handle.isEmpty ? name : handle;\n}\n\nvoid main() {\n  final p = Profile(name: 'Atlas')..handle = 'atlas';\n  print(p.display);\n}"
+     },
+     "quiz": [
+      {
+       "q": "late 变量的风险是？",
+       "options": [
+        "编译报错",
+        "未初始化就读取会抛异常",
+        "自动为 null",
+        "不能被 final 修饰"
+       ],
+       "answer": 1,
+       "explain": "late 把检查推迟到运行时，读取未赋值的 late 变量会抛 LateInitializationError。"
+      }
+     ]
+    },
+    {
+     "id": "dart-async",
+     "title": "Future 与 Stream",
+     "level": "进阶",
+     "minutes": 9,
+     "summary": "Future 表示一次性异步结果，Stream 表示异步事件序列。",
+     "points": [
+      "async/await 让 Future 链式调用变成顺序代码。",
+      "await for 消费 Stream，配合 async* 生成。",
+      "StreamController 可手动控制事件流。"
+     ],
+     "code": {
+      "lang": "dart",
+      "content": "Future<int> fetchCount() async {\n  await Future.delayed(const Duration(milliseconds: 100));\n  return 42;\n}\n\nStream<int> countdown(int from) async* {\n  for (var i = from; i > 0; i--) {\n    yield i;\n    await Future.delayed(const Duration(milliseconds: 50));\n  }\n}\n\nvoid main() async {\n  print(await fetchCount());\n  await for (final n in countdown(3)) print(n);\n}"
+     },
+     "quiz": [
+      {
+       "q": "async* 配合 yield 返回什么类型？",
+       "options": [
+        "Future",
+        "Stream",
+        "void",
+        "Iterable"
+       ],
+       "answer": 1,
+       "explain": "async* 生成 Stream，yield 逐个推送事件；async 则返回 Future。"
+      }
+     ]
+    },
+    {
+     "id": "dart-widget",
+     "title": "Widget 与 build",
+     "level": "基础",
+     "minutes": 8,
+     "summary": "Widget 是不可变配置，build 描述 UI，状态变化触发重建而不是修改对象。",
+     "points": [
+      "StatelessWidget 无状态，StatefulWidget 持有 State。",
+      "setState 标记 State 需要重建。",
+      "const 构造减少不必要的重建。"
+     ],
+     "code": {
+      "lang": "dart",
+      "content": "class Counter extends StatefulWidget {\n  const Counter({super.key});\n  @override\n  State<Counter> createState() => _CounterState();\n}\n\nclass _CounterState extends State<Counter> {\n  int value = 0;\n  @override\n  Widget build(BuildContext context) {\n    return TextButton(\n      onPressed: () => setState(() => value++),\n      child: Text('count: $value'),\n    );\n  }\n}"
+     },
+     "quiz": [
+      {
+       "q": "setState 的作用是？",
+       "options": [
+        "直接修改 DOM",
+        "标记 State 需要重建",
+        "销毁 Widget",
+        "创建新 isolate"
+       ],
+       "answer": 1,
+       "explain": "setState 通知框架该 State 已变更，下一帧会重新调用 build 生成新的 Widget 树。"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "php",
+   "name": "PHP",
+   "badge": "PHP",
+   "color": "#777BB4",
+   "tagline": "Web 世界的老兵，部署成本极低",
+   "group": "语言",
+   "intro": "全球大多数网站仍在运行 PHP。现代 PHP 8 有类型声明、match、属性与 JIT，早已不是旧印象里的样子。",
+   "topics": [
+    {
+     "id": "php-array",
+     "title": "数组函数",
+     "level": "基础",
+     "minutes": 8,
+     "summary": "PHP 数组是有序哈希表，既能当列表也能当字典。",
+     "points": [
+      "array_map/array_filter/array_reduce 是函数式三件套。",
+      "array_key_exists 与 isset 对 null 值的判断不同。",
+      "uasort 保留键关联，usort 重新索引。"
+     ],
+     "code": {
+      "lang": "php",
+      "content": "<?php\n$prices = ['apple' => 3, 'pear' => 5, 'kiwi' => 2];\n\n$cheap = array_filter($prices, fn ($p) => $p < 4);\nuasort($prices, fn ($a, $b) => $a <=> $b);\n\necho json_encode($cheap, JSON_UNESCAPED_UNICODE);"
+     },
+     "quiz": [
+      {
+       "q": "usort 与 uasort 的区别是？",
+       "options": [
+        "没有区别",
+        "uasort 保留键关联",
+        "usort 只支持字符串",
+        "uasort 降序"
+       ],
+       "answer": 1,
+       "explain": "uasort 排序时保留键值关联，usort 会重新生成数字索引。"
+      }
+     ]
+    },
+    {
+     "id": "php-types",
+     "title": "类型声明与严格模式",
+     "level": "进阶",
+     "minutes": 7,
+     "summary": "declare(strict_types=1) 让标量类型检查变严格，避免隐式转换的坑。",
+     "points": [
+      "联合类型写作 int|string，可空写作 ?string。",
+      "严格模式只影响当前文件的调用检查。",
+      "返回类型不匹配会直接抛 TypeError。"
+     ],
+     "code": {
+      "lang": "php",
+      "content": "<?php\ndeclare(strict_types=1);\n\nfunction total(int ...$nums): int {\n    return array_sum($nums);\n}\n\nfunction find(?string $key): ?string {\n    return $key === null ? null : strtoupper($key);\n}"
+     },
+     "quiz": [
+      {
+       "q": "declare(strict_types=1) 影响什么？",
+       "options": [
+        "所有文件",
+        "仅当前文件的函数调用检查",
+        "数据库",
+        "命名空间"
+       ],
+       "answer": 1,
+       "explain": "严格模式是文件级的，必须在每个希望生效的文件顶部声明。"
+      }
+     ]
+    },
+    {
+     "id": "php-pdo",
+     "title": "PDO 与预处理",
+     "level": "基础",
+     "minutes": 8,
+     "summary": "预处理语句把 SQL 与参数分离，从根源上防注入。",
+     "points": [
+      "命名占位符比问号更可读。",
+      "异常模式让 SQL 错误能及时暴露。",
+      "事务保证多条写入的原子性。"
+     ],
+     "code": {
+      "lang": "php",
+      "content": "<?php\n$pdo = new PDO('mysql:host=127.0.0.1;dbname=app', 'root', '', [\n    PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,\n]);\n\n$stmt = $pdo->prepare('SELECT id, name FROM users WHERE age > :age');\n$stmt->execute(['age' => 18]);\nforeach ($stmt as $row) {\n    echo $row['name'];\n}"
+     },
+     "quiz": [
+      {
+       "q": "防止 SQL 注入最有效的手段是？",
+       "options": [
+        "addslashes",
+        "预处理语句 + 参数绑定",
+        "前端校验",
+        "隐藏错误信息"
+       ],
+       "answer": 1,
+       "explain": "预处理让参数永远作为数据处理，不参与 SQL 语法解析。"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ruby",
+   "name": "Ruby",
+   "badge": "RB",
+   "color": "#CC342D",
+   "tagline": "为开发者幸福感而设计的语言",
+   "group": "语言",
+   "intro": "Ruby on Rails 让「一个人快速做出产品」成为现实。块、元编程与优雅的语法是它的灵魂。",
+   "topics": [
+    {
+     "id": "ruby-block",
+     "title": "块与 yield",
+     "level": "基础",
+     "minutes": 8,
+     "summary": "块是附着在方法调用上的代码，yield 执行块，&block 可显式接收。",
+     "points": [
+      "each/map 都接收块，块用 do...end 或 {...}。",
+      "block_given? 判断调用方是否传了块。",
+      "lambda 严格检查参数个数，Proc 不检查。"
+     ],
+     "code": {
+      "lang": "ruby",
+      "content": "def wrap\n  puts \"--- start\"\n  yield(\"atlas\") if block_given?\n  puts \"--- end\"\nend\n\nwrap { |name| puts \"hello #{name}\" }\n\n[1, 2, 3].map { |n| n * 2 }.each { |n| print n, ' ' }"
+     },
+     "quiz": [
+      {
+       "q": "lambda 与 Proc.new 的关键区别是？",
+       "options": [
+        "参数个数检查与 return 行为",
+        "lambda 不能带参数",
+        "Proc 不能返回",
+        "没有区别"
+       ],
+       "answer": 0,
+       "explain": "lambda 严格检查参数个数，return 只退出 lambda 自身；Proc 更宽松且 return 会退出外层方法。"
+      }
+     ]
+    },
+    {
+     "id": "ruby-metaprogramming",
+     "title": "元编程 method_missing",
+     "level": "进阶",
+     "minutes": 10,
+     "summary": "Ruby 能在运行时定义方法、拦截调用，method_missing 是动态代理的入口。",
+     "points": [
+      "define_method 可在运行时批量定义方法。",
+      "重写 method_missing 时记得调用 super。",
+      "同时实现 respond_to_missing? 才能保持接口契约。"
+     ],
+     "code": {
+      "lang": "ruby",
+      "content": "class Config\n  def initialize(hash)\n    @hash = hash\n  end\n\n  def method_missing(name, *args)\n    key = name.to_s\n    return @hash[key] if @hash.key?(key)\n    super\n  end\n\n  def respond_to_missing?(name, include_private = false)\n    @hash.key?(name.to_s) || super\n  end\nend\n\nputs Config.new(\"host\" => \"localhost\").host"
+     },
+     "quiz": [
+      {
+       "q": "重写 method_missing 时通常还应实现？",
+       "options": [
+        "to_s",
+        "respond_to_missing?",
+        "initialize_copy",
+        "each"
+       ],
+       "answer": 1,
+       "explain": "respond_to_missing? 让 respond_to? 与动态方法保持一致，否则反射与框架会判断错误。"
+      }
+     ]
+    },
+    {
+     "id": "ruby-module",
+     "title": "模块混入",
+     "level": "基础",
+     "minutes": 7,
+     "summary": "module 通过 include/prepend/extend 复用行为，替代多继承。",
+     "points": [
+      "include 把模块方法变成实例方法。",
+      "extend 把模块方法变成类方法。",
+      "prepend 让模块优先于类自身的方法。"
+     ],
+     "code": {
+      "lang": "ruby",
+      "content": "module Greeting\n  def greet = \"hello, #{name}\"\nend\n\nclass User\n  include Greeting\n  attr_reader :name\n\n  def initialize(name)\n    @name = name\n  end\nend\n\nputs User.new(\"atlas\").greet"
+     },
+     "quiz": [
+      {
+       "q": "希望模块方法覆盖类自身同名方法，应该用？",
+       "options": [
+        "include",
+        "extend",
+        "prepend",
+        "require"
+       ],
+       "answer": 2,
+       "explain": "prepend 把模块插入祖先链更靠前的位置，因此优先于类自身方法。"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "sql",
+   "name": "SQL",
+   "badge": "SQL",
+   "color": "#E38C00",
+   "tagline": "数据世界的通用语言",
+   "group": "语言",
+   "intro": "无论后端用什么语言，最终都要和数据库对话。JOIN、索引与窗口函数是三条分水岭。",
+   "topics": [
+    {
+     "id": "sql-join",
+     "title": "JOIN 与执行顺序",
+     "level": "基础",
+     "minutes": 9,
+     "summary": "逻辑执行顺序：FROM → JOIN → WHERE → GROUP BY → HAVING → SELECT → ORDER BY → LIMIT。",
+     "points": [
+      "INNER JOIN 只保留匹配行，LEFT JOIN 保留左表全部行。",
+      "WHERE 过滤行，HAVING 过滤聚合后的组。",
+      "SELECT 的别名不能用在 WHERE 中，但可用在 ORDER BY。"
+     ],
+     "code": {
+      "lang": "sql",
+      "content": "SELECT u.id, u.name, COUNT(o.id) AS orders\nFROM users u\nLEFT JOIN orders o ON o.user_id = u.id\nWHERE u.created_at >= '2026-01-01'\nGROUP BY u.id, u.name\nHAVING COUNT(o.id) > 0\nORDER BY orders DESC\nLIMIT 10;"
+     },
+     "quiz": [
+      {
+       "q": "过滤聚合后的分组应该用哪个子句？",
+       "options": [
+        "WHERE",
+        "HAVING",
+        "ON",
+        "LIMIT"
+       ],
+       "answer": 1,
+       "explain": "WHERE 在分组前过滤行，HAVING 在分组后过滤组，因此聚合条件必须放在 HAVING。"
+      }
+     ]
+    },
+    {
+     "id": "sql-index",
+     "title": "索引与最左前缀",
+     "level": "进阶",
+     "minutes": 10,
+     "summary": "B+ 树索引按最左前缀匹配，范围条件之后的列无法继续用于索引查找。",
+     "points": [
+      "联合索引 (a,b,c) 支持 a、a+b、a+b+c 的查询。",
+      "对列做函数运算或隐式类型转换会让索引失效。",
+      "覆盖索引可以直接返回数据，避免回表。"
+     ],
+     "code": {
+      "lang": "sql",
+      "content": "CREATE INDEX idx_user_status_time\n    ON orders (user_id, status, created_at);\n\n-- 命中索引\nSELECT id FROM orders\nWHERE user_id = 42 AND status = 'paid'\nORDER BY created_at DESC;"
+     },
+     "quiz": [
+      {
+       "q": "联合索引 (a,b,c) 无法有效支持哪种查询？",
+       "options": [
+        "a = 1",
+        "a = 1 AND b = 2",
+        "b = 2",
+        "a = 1 AND b = 2 AND c = 3"
+       ],
+       "answer": 2,
+       "explain": "缺少最左列 a，无法使用该联合索引定位，通常会走全表或全索引扫描。"
+      }
+     ]
+    },
+    {
+     "id": "sql-window",
+     "title": "窗口函数",
+     "level": "进阶",
+     "minutes": 9,
+     "summary": "窗口函数在不折叠行的前提下做排名与累计，OVER 定义分区与排序。",
+     "points": [
+      "ROW_NUMBER 生成唯一序号，RANK 遇到并列会跳号。",
+      "SUM() OVER 可以做累计求和与移动平均。",
+      "窗口函数在 WHERE/GROUP BY 之后执行。"
+     ],
+     "code": {
+      "lang": "sql",
+      "content": "SELECT\n    user_id,\n    amount,\n    SUM(amount) OVER (\n        PARTITION BY user_id\n        ORDER BY created_at\n    ) AS running_total,\n    ROW_NUMBER() OVER (\n        PARTITION BY user_id\n        ORDER BY amount DESC\n    ) AS rank_in_user\nFROM orders;"
+     },
+     "quiz": [
+      {
+       "q": "RANK 与 ROW_NUMBER 的区别是？",
+       "options": [
+        "完全相同",
+        "RANK 遇到并列会跳号",
+        "ROW_NUMBER 会跳号",
+        "RANK 不能排序"
+       ],
+       "answer": 1,
+       "explain": "RANK 对并列值给相同排名并跳过后续序号，ROW_NUMBER 永远连续唯一。"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "bash",
+   "name": "Bash",
+   "badge": "SH",
+   "color": "#4EAA25",
+   "tagline": "服务器上的万能胶水",
+   "group": "语言",
+   "intro": "部署、日志分析、定时任务都离不开 shell。严格模式与参数展开能让脚本稳定一个量级。",
+   "topics": [
+    {
+     "id": "bash-pipe",
+     "title": "管道与重定向",
+     "level": "基础",
+     "minutes": 7,
+     "summary": "管道连接进程，重定向改变文件描述符，2>&1 把错误合并到标准输出。",
+     "points": [
+      "| 把前一个命令的 stdout 交给下一个命令的 stdin。",
+      "2>&1 表示把 stderr 指向 stdout 当前的目标。",
+      "tee 同时写入文件与终端，适合留痕。"
+     ],
+     "code": {
+      "lang": "bash",
+      "content": "#!/usr/bin/env bash\nset -euo pipefail\n\ngrep -c \"ERROR\" app.log | tee error_count.txt\n\necho \"done\" >&2\nls /nope 2>/dev/null || echo \"missing dir\""
+     },
+     "quiz": [
+      {
+       "q": "2>&1 的含义是？",
+       "options": [
+        "把 stdout 写到文件 2",
+        "把 stderr 重定向到 stdout",
+        "关闭 stderr",
+        "追加输出"
+       ],
+       "answer": 1,
+       "explain": "文件描述符 2 是 stderr，&1 表示复制 fd 1 当前指向的位置。"
+      }
+     ]
+    },
+    {
+     "id": "bash-strict",
+     "title": "严格模式 set -euo pipefail",
+     "level": "进阶",
+     "minutes": 7,
+     "summary": "严格模式让脚本在错误、未定义变量、管道失败时立刻退出。",
+     "points": [
+      "-e 命令失败立即退出，-u 使用未定义变量报错。",
+      "-o pipefail 让管道中任一环节失败都算失败。",
+      "${var:?msg} 可以在变量为空时直接报错退出。"
+     ],
+     "code": {
+      "lang": "bash",
+      "content": "#!/usr/bin/env bash\nset -euo pipefail\n\nreadonly DIR=\"${1:?用法: $0 <目录>}\"\ncount=$(find \"$DIR\" -name '*.kt' | wc -l | tr -d ' ')\necho \"kotlin files: $count\""
+     },
+     "quiz": [
+      {
+       "q": "set -u 的作用是？",
+       "options": [
+        "启用调试",
+        "使用未定义变量时报错退出",
+        "忽略错误",
+        "开启并行"
+       ],
+       "answer": 1,
+       "explain": "-u 把未定义变量视为错误，避免变量名拼写错误导致静默失败。"
+      }
+     ]
+    },
+    {
+     "id": "bash-param",
+     "title": "参数展开",
+     "level": "进阶",
+     "minutes": 8,
+     "summary": "${var:-default} 提供默认值，${var%%.*} 截断后缀，${#var} 取长度。",
+     "points": [
+      ":- 在变量为空时也替换，- 只在未定义时替换。",
+      ":= 会把默认值赋回变量。",
+      "%% 是最长后缀匹配，% 是最短后缀匹配。"
+     ],
+     "code": {
+      "lang": "bash",
+      "content": "#!/usr/bin/env bash\nfile=\"report.2026-12.tar.gz\"\n\necho \"${file%%.*}\"      # report\necho \"${file##*.}\"      # gz\n\nname=\"${NAME:-atlas}\"\necho \"hello ${name} (${#name})\""
+     },
+     "quiz": [
+      {
+       "q": "${file##*.} 的结果是？",
+       "options": [
+        "report",
+        "2026-12",
+        "tar.gz",
+        "gz"
+       ],
+       "answer": 3,
+       "explain": "## 是最长前缀匹配删除，保留最后一个点之后的内容 gz。"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "engineering",
+   "name": "工程素养",
+   "badge": "EN",
+   "color": "#22D3EE",
+   "tagline": "Git / HTTP / Docker / 复杂度",
+   "group": "工程",
+   "intro": "语言只是工具，真正决定交付质量的是协作、协议、部署与算法基本功。",
+   "topics": [
+    {
+     "id": "eng-git",
+     "title": "Git 分支与 rebase",
+     "level": "基础",
+     "minutes": 9,
+     "summary": "分支只是提交指针，rebase 把提交重放到新基底，历史更线性。",
+     "points": [
+      "不要 rebase 已推送的公共分支，会重写提交哈希。",
+      "rebase -i 可以合并、重排、修改提交信息。",
+      "merge 保留真实分叉历史，适合公共分支。"
+     ],
+     "code": {
+      "lang": "bash",
+      "content": "git switch -c feature/atlas\ngit add .\ngit commit -m \"feat: add atlas\"\n\ngit fetch origin\ngit rebase origin/main\n\n# 冲突解决后\ngit add .\ngit rebase --continue\ngit push --force-with-lease"
+     },
+     "quiz": [
+      {
+       "q": "为什么公共分支不建议 rebase？",
+       "options": [
+        "会变慢",
+        "会重写提交哈希影响他人",
+        "会丢失文件",
+        "不支持冲突解决"
+       ],
+       "answer": 1,
+       "explain": "rebase 生成新的提交对象，其他人的本地历史会与远端分叉，导致重复提交与冲突。"
+      }
+     ]
+    },
+    {
+     "id": "eng-http",
+     "title": "HTTP 与 REST 语义",
+     "level": "基础",
+     "minutes": 8,
+     "summary": "方法表达意图，状态码表达结果，幂等性决定能否安全重试。",
+     "points": [
+      "GET/PUT/DELETE 幂等，POST 不幂等。",
+      "201 Created 应配合 Location 头返回新资源地址。",
+      "401 未认证，403 已认证但无权限。"
+     ],
+     "code": {
+      "lang": "http",
+      "content": "POST /api/articles HTTP/1.1\nContent-Type: application/json\nAuthorization: Bearer <token>\n\n{\"title\":\"CodeAtlas\",\"tags\":[\"android\",\"compose\"]}\n\nHTTP/1.1 201 Created\nLocation: /api/articles/42"
+     },
+     "quiz": [
+      {
+       "q": "下列哪个方法不是幂等的？",
+       "options": [
+        "GET",
+        "PUT",
+        "DELETE",
+        "POST"
+       ],
+       "answer": 3,
+       "explain": "POST 每次调用通常会创建新资源，重复请求会产生副作用，因此不幂等。"
+      }
+     ]
+    },
+    {
+     "id": "eng-docker",
+     "title": "Docker 分层与多阶段构建",
+     "level": "进阶",
+     "minutes": 10,
+     "summary": "每条指令一层，层可缓存；多阶段构建把编译产物复制到精简运行镜像。",
+     "points": [
+      "先拷贝依赖清单再安装依赖，最大化命中缓存。",
+      ".dockerignore 能显著减小构建上下文。",
+      "容器内使用非 root 用户运行更安全。"
+     ],
+     "code": {
+      "lang": "dockerfile",
+      "content": "FROM gradle:8-jdk17 AS build\nWORKDIR /src\nCOPY . .\nRUN gradle assembleDebug --no-daemon\n\nFROM eclipse-temurin:17-jre\nWORKDIR /app\nCOPY --from=build /src/app/build/libs/app.jar app.jar\nUSER 1000\nENTRYPOINT [\"java\", \"-jar\", \"app.jar\"]"
+     },
+     "quiz": [
+      {
+       "q": "多阶段构建的主要收益是？",
+       "options": [
+        "构建更快",
+        "最终镜像更小",
+        "自动测试",
+        "支持 Windows"
+       ],
+       "answer": 1,
+       "explain": "只把运行所需产物复制到最终阶段，编译工具链不会进入镜像。"
+      }
+     ]
+    },
+    {
+     "id": "eng-complexity",
+     "title": "算法复杂度速查",
+     "level": "进阶",
+     "minutes": 8,
+     "summary": "大 O 描述增长趋势，关注最坏情况与主导项，常数因子在工程中同样重要。",
+     "points": [
+      "二分查找 O(log n) 要求数据有序。",
+      "哈希表平均 O(1)，最坏 O(n)。",
+      "比较排序的下界是 O(n log n)。"
+     ],
+     "code": {
+      "lang": "java",
+      "content": "// O(log n)\nint binarySearch(int[] a, int target) {\n    int lo = 0, hi = a.length - 1;\n    while (lo <= hi) {\n        int mid = lo + (hi - lo) / 2;\n        if (a[mid] == target) return mid;\n        if (a[mid] < target) lo = mid + 1;\n        else hi = mid - 1;\n    }\n    return -1;\n}"
+     },
+     "quiz": [
+      {
+       "q": "在有序数组上二分查找的时间复杂度是？",
+       "options": [
+        "O(1)",
+        "O(log n)",
+        "O(n)",
+        "O(n log n)"
+       ],
+       "answer": 1,
+       "explain": "每次比较都把搜索区间减半，因此是对数级复杂度。"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
