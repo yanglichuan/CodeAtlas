@@ -3,6 +3,7 @@
 **一个完全离线的全栈开发手册 App：17 个技术栈、52 个主题、52 道自测题、6 个开发者工具，全部装进一个 Jetpack Compose 应用里。**
 
 <p>
+  <a href="https://github.com/yanglichuan/CodeAtlas/actions/workflows/android.yml"><img src="https://github.com/yanglichuan/CodeAtlas/actions/workflows/android.yml/badge.svg" alt="Android CI"></a>
   <img src="https://img.shields.io/badge/Kotlin-2.0.21-7F52FF?logo=kotlin&logoColor=white" alt="Kotlin">
   <img src="https://img.shields.io/badge/Jetpack%20Compose-2024.10-4285F4?logo=jetpackcompose&logoColor=white" alt="Compose">
   <img src="https://img.shields.io/badge/minSdk-26-3DDC84?logo=android&logoColor=white" alt="minSdk 26">
